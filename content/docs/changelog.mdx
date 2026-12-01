@@ -5,6 +5,29 @@ description: Histórico de versões do plugin poui-specialist
 
 # Changelog
 
+## [1.25.0] — 2026-12-01
+
+### Corrigido
+
+**Telas com valor em reais abriam em branco (`NG0701`)**
+
+- O `app.config.ts` de projeto novo agora registra o formato pt-BR (`registerLocaleData` + `LOCALE_ID`). Sem isso, pipes `currency`/`number`/`date` com `'pt-BR'` lançavam `Missing locale data` e a tela renderizava vazia.
+- Os agentes de geração passaram a **verificar o `app.config.ts` e editá-lo** quando o pt-BR faltar, em vez de apenas avisar.
+
+**Árvore (`po-tree-view`)**
+
+- Clicar no texto de um nó agora seleciona o item (o componente só emitia seleção pelo checkbox), então o painel de detalhe passa a funcionar.
+- O carregamento sob demanda dos filhos (variante B) passou a expandir: o nó com filhos ainda não carregados usa um item-marcador, porque `subItems: []` não exibe o botão de expandir.
+
+**Ícones**
+
+- Removidas as contradições nos templates: no PO-UI 21 só valem os ícones da família Animalia (`an an-*`).
+
+### Adicionado
+
+- **`/poui-specialist:e2e`**: pegadinhas do DOM do PO-UI registradas na skill (menu de ações da linha, ação condicional, contagem de linhas) e recomendação de **teste de controle** para evitar teste que passa à toa.
+
+
 ## [1.16.0] — 2026-07-30
 
 ### Adicionado

@@ -16,6 +16,8 @@
     "po-ui-patterns-deployment",
     "po-ui-patterns-search",
     "protheus-error-handling",
-    "troubleshooting"
+    "troubleshooting",
+    "padrao-totvs",
+    "smartx"
   ]
 }

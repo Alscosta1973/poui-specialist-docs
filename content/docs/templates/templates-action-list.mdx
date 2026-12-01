@@ -7,7 +7,7 @@ description: "Gera um componente standalone po-page-list com po-table, múltipla
 
 Gera um componente standalone `po-page-list` com `po-table`, múltiplas ações procedurais Protheus, modal de confirmação dinâmica, loading isolado por ação e tratamento de resposta estruturada por linha.
 
-> **Regra de ícones:** Sempre use nomes `po-icon-*`. Nunca `an an-*` ou `ph ph-*`.
+> **Regra de ícones:** PO-UI 21 usa Animalia — sempre `an an-*` (ex.: `an an-check-circle`, `an an-trash`). Nunca `po-icon-*` (não renderiza no PO-UI 21) nem `ph ph-*`.
 >
 > **Quando usar:** Tela de lista onde o usuário seleciona registros e dispara operações de negócio no Protheus que exigem confirmação e retornam resultado por linha (baixar título, processar NF, confirmar pedido). Para CRUD simples sem ação procedural, use `page-list`.
 >
@@ -96,7 +96,7 @@ export class {{ComponentClass}} implements OnInit, AfterViewInit {
     // {
     //   id: 'baixar',
     //   label: 'Baixar Título',
-    //   icon: 'po-icon-ok',
+    //   icon: 'an an-check',
     //   mode: 'single',
     //   endpoint: '/financeiro/titulos/baixar',
     //   modalTitle: 'Confirmar Baixo',
@@ -108,7 +108,7 @@ export class {{ComponentClass}} implements OnInit, AfterViewInit {
     // {
     //   id: 'cancelar',
     //   label: 'Cancelar',
-    //   icon: 'po-icon-close',
+    //   icon: 'an an-x',
     //   mode: 'multi',
     //   endpoint: '/financeiro/titulos/cancelar',
     //   modalTitle: 'Cancelar Títulos',
@@ -325,6 +325,9 @@ export class {{ComponentClass}} implements OnInit, AfterViewInit {
   }
 
   private parseProtheusError(err: unknown): string {
+    if (!(err as any).error?.errorMessage) {
+      return (err as any).error?.message ?? 'Erro ao processar a requisição.';
+    }
     try {
       const errObj = JSON.parse((err as any).error?.errorMessage ?? '{}');
       const decode = (s: string) => new TextDecoder('iso-8859-1').decode(

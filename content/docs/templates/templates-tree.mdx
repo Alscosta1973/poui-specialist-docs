@@ -15,6 +15,15 @@ Duas variações — o agente escolhe conforme o contexto:
 
 Padrão de seleção (mestre-detalhe com painel lateral) é mostrado ao final.
 
+> **⚠ Seleção por clique (obrigatório em todas as variantes):** o `po-tree-view` só dispara
+> `(p-selected)` quando o nó é marcado pelo **checkbox** (`p-selectable`). Clicar no texto do nó
+> **não seleciona nada** — o painel de detalhe (ou qualquer ação ligada ao `onSelect`) nunca seria
+> acionado. Por isso todas as variantes abaixo trazem `onTreeClick`/`findByLabel` e envolvem a
+> árvore num `<div (click)="onTreeClick($event)">`. Achado real (2026-12-01): a tela de estrutura de
+> produto gerada abria com o painel vazio e nenhum clique o preenchia. Rótulos devem ser únicos.
+> **Limitação:** a seleção por clique só funciona com o mouse (o rótulo é um `<span>` sem foco). Se
+> acessibilidade por teclado for requisito, use `p-selectable` (checkbox/radio) no lugar do clique.
+
 ---
 
 ## Template A — Pré-carregado (flat-to-tree)
@@ -29,7 +38,7 @@ export interface {{ModelInterface}}Flat {
   id:        string;    // código do nó
   pai:       string;    // código do pai; '' ou null = nó raiz
   descricao: string;
-  icon?:     string;    // po-icon-* opcional
+  icon?:     string;    // an an-* opcional (Animalia)
 }
 ```
 
@@ -84,6 +93,28 @@ export class {{ComponentClass}} implements OnInit, AfterViewInit {
     // TODO: disparar ação com item.value (ex: filtrar outra lista, navegar para detalhe)
   }
 
+  /**
+   * po-tree-view só emite (p-selected) com checkbox (`p-selectable`); clicar no TEXTO do nó não
+   * faz nada. Para selecionar ao clicar no rótulo, o clique é tratado aqui (delegação no <div>
+   * que envolve a árvore). Requer rótulos únicos; se houver rótulos repetidos use `p-selectable`.
+   */
+  onTreeClick(event: MouseEvent): void {
+    const label = (event.target as HTMLElement)
+      .closest('.po-tree-view-item-header-label')?.textContent?.trim();
+    if (!label) return;
+    const item = this.findByLabel(this.treeItems(), label);
+    if (item) this.onSelect(item);
+  }
+
+  private findByLabel(items: PoTreeViewItem[], label: string): PoTreeViewItem | undefined {
+    for (const i of items) {
+      if (i.label?.trim() === label) return i; // Protheus devolve campos caractere com espaços à direita
+      const found = i.subItems && this.findByLabel(i.subItems, label);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
   onExpanded(item: PoTreeViewItem): void {
     // Apenas informacional para Template A — todos os filhos já estão carregados
   }
@@ -129,12 +160,14 @@ export class {{ComponentClass}} implements OnInit, AfterViewInit {
   }
 
   @if (!loading()) {
-    <po-tree-view
-      [p-items]="treeItems()"
-      (p-selected)="onSelect($event)"
-      (p-expanded)="onExpanded($event)"
-      (p-collapsed)="onCollapsed($event)">
-    </po-tree-view>
+    <div (click)="onTreeClick($event)">
+      <po-tree-view
+        [p-items]="treeItems()"
+        (p-selected)="onSelect($event)"
+        (p-expanded)="onExpanded($event)"
+        (p-collapsed)="onCollapsed($event)">
+      </po-tree-view>
+    </div>
 
     @if (!treeItems().length) {
       <div class="po-text-center po-mt-4" style="color: var(--color-neutral-mid-60);">
@@ -194,6 +227,10 @@ import {
 import { {{ModelInterface}}Flat } from './{{kebab-name}}.model';
 import { {{ServiceClass}} } from './{{kebab-name}}.service';
 
+// po-tree-view só mostra o botão de expandir quando `subItems` TEM itens (hasSubItems = subItems.length > 0).
+// Por isso um nó com filhos ainda não carregados leva este item-marcador, trocado pelos filhos reais.
+const PLACEHOLDER_VALUE = '__placeholder__';
+
 @Component({
   selector: '{{selector}}',
   standalone: true,
@@ -221,7 +258,30 @@ export class {{ComponentClass}} implements OnInit, AfterViewInit {
   ngAfterViewInit(): void { setTimeout(() => this.cdr.detectChanges()); }
 
   onSelect(item: PoTreeViewItem): void {
+    if (item.value === PLACEHOLDER_VALUE) return; // marcador "Carregando..." não é um nó real
     this.selectedItem.set(item);
+  }
+
+  /**
+   * po-tree-view só emite (p-selected) com checkbox (`p-selectable`); clicar no TEXTO do nó não
+   * faz nada. Para selecionar ao clicar no rótulo, o clique é tratado aqui (delegação no <div>
+   * que envolve a árvore). Requer rótulos únicos; se houver rótulos repetidos use `p-selectable`.
+   */
+  onTreeClick(event: MouseEvent): void {
+    const label = (event.target as HTMLElement)
+      .closest('.po-tree-view-item-header-label')?.textContent?.trim();
+    if (!label) return;
+    const item = this.findByLabel(this.treeItems(), label);
+    if (item) this.onSelect(item);
+  }
+
+  private findByLabel(items: PoTreeViewItem[], label: string): PoTreeViewItem | undefined {
+    for (const i of items) {
+      if (i.label?.trim() === label) return i; // Protheus devolve campos caractere com espaços à direita
+      const found = i.subItems && this.findByLabel(i.subItems, label);
+      if (found) return found;
+    }
+    return undefined;
   }
 
   onExpanded(item: PoTreeViewItem): void {
@@ -290,8 +350,8 @@ export class {{ComponentClass}} implements OnInit, AfterViewInit {
       label:    item.descricao,
       value:    item.id,
       icon:     item.icon,
-      // subItems vazio sinaliza para po-tree-view que há filhos (exibe ícone de expansão)
-      subItems: hasChildren ? [] : undefined,
+      // `[]` NÃO exibe o botão de expandir (hasSubItems exige length > 0): use um item-marcador
+      subItems: hasChildren ? [{ label: 'Carregando...', value: PLACEHOLDER_VALUE }] : undefined,
     };
   }
 }
@@ -309,12 +369,14 @@ export class {{ComponentClass}} implements OnInit, AfterViewInit {
   }
 
   @if (!loading()) {
-    <po-tree-view
-      [p-items]="treeItems()"
-      (p-selected)="onSelect($event)"
-      (p-expanded)="onExpanded($event)"
-      (p-collapsed)="onCollapsed($event)">
-    </po-tree-view>
+    <div (click)="onTreeClick($event)">
+      <po-tree-view
+        [p-items]="treeItems()"
+        (p-selected)="onSelect($event)"
+        (p-expanded)="onExpanded($event)"
+        (p-collapsed)="onCollapsed($event)">
+      </po-tree-view>
+    </div>
   }
 
 </po-page-default>
@@ -336,6 +398,7 @@ readonly selectedDetail = signal<{{ModelInterface}} | null>(null);
 readonly loadingDetail  = signal(false);
 
 onSelect(item: PoTreeViewItem): void {
+  if (item.value === PLACEHOLDER_VALUE) return; // só existe na variante B (lazy); remova a linha na variante A
   this.selectedItem.set(item);
   this.loadDetail(String(item.value));
 }
@@ -362,11 +425,13 @@ private loadDetail(id: string): void {
 
   <!-- Coluna esquerda: árvore -->
   <div class="po-md-5 po-lg-4">
-    <po-tree-view
-      [p-items]="treeItems()"
-      (p-selected)="onSelect($event)"
-      (p-expanded)="onExpanded($event)">
-    </po-tree-view>
+    <div (click)="onTreeClick($event)">
+      <po-tree-view
+        [p-items]="treeItems()"
+        (p-selected)="onSelect($event)"
+        (p-expanded)="onExpanded($event)">
+      </po-tree-view>
+    </div>
   </div>
 
   <!-- Coluna direita: detalhe do nó selecionado -->
@@ -404,11 +469,14 @@ imports: [..., PoWidgetModule]
 
 ## Notas de implementação
 
-### `subItems: []` vs `subItems: undefined` no Template B
-- `subItems: []` (array vazio) → `po-tree-view` exibe o ícone de expansão (▶) mas sem filhos visíveis
-- `subItems: undefined` (ausente) → nó é folha; sem ícone de expansão
-- Use `subItems: []` como placeholder em nós que sabidamente têm filhos mas ainda não foram carregados.
-  Após o lazy load, substitua pelo array real de filhos.
+### Marcador de filhos (`PLACEHOLDER_VALUE`) vs `subItems: undefined` no Template B
+Verificado no `@po-ui/ng-components` 21.30: `hasSubItems = !!(item.subItems && item.subItems.length)`.
+- `subItems: []` (array vazio) → **não** mostra o botão de expandir; `(p-expanded)` nunca dispara e os filhos
+  nunca carregam. **Não use array vazio como marcador.**
+- `subItems: [\{ label: 'Carregando...', value: PLACEHOLDER_VALUE \}]` → mostra o botão (▶). Ao expandir,
+  `loadChildren` troca o marcador pelos filhos reais (`insertChildren`). `onSelect` ignora o marcador.
+- `subItems: undefined` (ausente) → nó é folha; sem botão de expansão.
+- Se o carregamento voltar sem filhos, `insertChildren` grava `[]` e o botão some (o nó vira folha).
 
 ### Cache de nós carregados (`loadedNodes` Set)
 ```typescript

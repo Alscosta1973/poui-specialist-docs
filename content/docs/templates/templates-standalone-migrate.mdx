@@ -34,7 +34,7 @@ Before generating, read the existing `.component.ts` and identify:
 Present the plan as an enumerated checklist with counts before writing any file — e.g.:
 
 ```
-Migrações identificadas em titulos.component.ts:
+Migrações identificadas em {{kebab-name}}.component.ts:
 
 ✓ Adicionar standalone: true
 ✓ Adicionar ChangeDetectionStrategy.OnPush
@@ -46,8 +46,8 @@ Migrações identificadas em titulos.component.ts:
 ✓ Adicionar imports: [PoTableModule, PoPageModule]
 ✓ Adicionar ngAfterViewInit com detectChanges() (Quirk #1)
 
-Arquivo afetado: src/app/financeiro/titulos/titulos.component.ts
-Módulo a atualizar: src/app/financeiro/financeiro.module.ts (remover da declarations)
+Arquivo afetado: src/app/{{moduleName}}/{{kebab-name}}/{{kebab-name}}.component.ts
+Módulo a atualizar: src/app/{{moduleName}}/{{moduleName}}.module.ts (remover da declarations)
 ```
 
 Contar cada item (não só listar a categoria) — deixa claro pro usuário o tamanho real da mudança
@@ -116,7 +116,7 @@ export class {{ComponentClass}} implements OnInit, OnDestroy {
 
 ```typescript
 /**
- * @generated  poui-specialist v1.15.5
+ * @generated  poui-specialist v1.25.0
  * @author     Andre Costa <andre.andrelscosta@gmail.com>
  * @license    Uso permitido · redistribuição proibida sem autorização escrita
  * @see        https://github.com/Alscosta1973/poui-specialist
